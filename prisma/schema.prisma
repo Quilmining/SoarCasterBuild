@@ -1,0 +1,468 @@
+// ===========================================
+// SOARCASTER DATABASE SCHEMA
+// ===========================================
+// PostgreSQL + PostGIS for geospatial data
+// Emphasizes data provenance and audit trails
+
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["postgresqlExtensions"]
+}
+
+datasource db {
+  provider   = "postgresql"
+  url        = env("DATABASE_URL")
+  extensions = [postgis]
+}
+
+// ===========================================
+// AUTHENTICATION & USERS
+// ===========================================
+
+model User {
+  id            String    @id @default(cuid())
+  email         String    @unique
+  emailVerified DateTime?
+  name          String?
+  image         String?
+  
+  // Skill level for gating
+  skillLevel    SkillLevel @default(PG2)
+  skillVerified Boolean    @default(false)
+  skillVerifiedAt DateTime?
+  skillVerifiedBy String?
+  
+  // Role for governance
+  role          UserRole   @default(PILOT)
+  
+  // Preferences
+  preferredUnits String     @default("metric") // metric, imperial
+  theme          String     @default("system") // light, dark, system
+  
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+  
+  // Relations
+  accounts      Account[]
+  sessions      Session[]
+  siteEdits     SiteEdit[]
+  auditLogs     AuditLog[]
+  favorites     FavoriteSite[]
+  
+  @@index([email])
+  @@index([skillLevel])
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String? @db.Text
+  access_token      String? @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String? @db.Text
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
+
+enum SkillLevel {
+  STUDENT   // Under instruction
+  PG2       // Novice pilot
+  PG3       // Intermediate pilot
+  PG4       // Advanced pilot
+  PG5       // Master pilot / Instructor
+  TANDEM    // Tandem pilot
+}
+
+enum UserRole {
+  PILOT     // Regular user
+  EDITOR    // Can edit sites (club representative)
+  ADMIN     // Full access
+}
+
+// ===========================================
+// SITES
+// ===========================================
+
+model Site {
+  id          String   @id @default(cuid())
+  
+  // Basic info
+  name        String
+  slug        String   @unique
+  description String?  @db.Text
+  
+  // Location (PostGIS)
+  latitude    Float
+  longitude   Float
+  elevation   Int?     // meters ASL
+  
+  // Launch info
+  launchType  LaunchType @default(FOOT)
+  directions  String[]   // Array of flyable wind directions (N, NE, E, etc.)
+  
+  // Minimum skill required
+  minSkill    SkillLevel @default(PG2)
+  
+  // Status
+  status      SiteStatus @default(ACTIVE)
+  
+  // Sensitivity & Access
+  sensitivity SiteSensitivity @default(PUBLIC)
+  accessNotes String?    @db.Text
+  capacityMax Int?       // Max pilots at once
+  
+  // Contact for access
+  contactName  String?
+  contactEmail String?
+  contactPhone String?
+  contactUrl   String?   // Club website, etc.
+  
+  // External links
+  externalLinks Json?    // { telegram: "...", whatsapp: "...", etc. }
+  
+  // Timestamps
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  // Relations
+  windWindows    SiteWindWindow[]
+  attributes     SiteAttribute[]
+  weatherStations SiteWeatherStation[]
+  edits          SiteEdit[]
+  favorites      FavoriteSite[]
+  
+  @@index([slug])
+  @@index([status])
+  @@index([sensitivity])
+  @@index([minSkill])
+}
+
+model SiteWindWindow {
+  id        String @id @default(cuid())
+  siteId    String
+  
+  // Direction this window applies to
+  direction String // N, NE, E, SE, S, SW, W, NW
+  
+  // Wind speed ranges (km/h)
+  minWind   Int    // Minimum flyable
+  maxWind   Int    // Maximum flyable
+  idealMin  Int    // Ideal range start
+  idealMax  Int    // Ideal range end
+  
+  // Skill-based adjustments (tighter for beginners)
+  pg2MaxWind Int?  // Override max for PG2
+  pg3MaxWind Int?  // Override max for PG3
+  
+  // Gust tolerance
+  maxGust   Int?   // Maximum acceptable gust
+  
+  // Provenance
+  source      DataSource @default(USER)
+  sourceUrl   String?
+  license     DataLicense @default(PUBLIC)
+  lastVerified DateTime?
+  verifiedById String?
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  site Site @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  
+  @@unique([siteId, direction])
+  @@index([siteId])
+}
+
+model SiteAttribute {
+  id        String @id @default(cuid())
+  siteId    String
+  
+  // Key-value storage for flexible attributes
+  key       String  // e.g., "parking", "hazards", "best_time", "top_landing"
+  value     String  @db.Text
+  
+  // Provenance (per-field tracking!)
+  source      DataSource @default(USER)
+  sourceUrl   String?
+  license     DataLicense @default(PUBLIC)
+  lastVerified DateTime?
+  verifiedById String?
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  site Site @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  
+  @@unique([siteId, key])
+  @@index([siteId])
+  @@index([key])
+}
+
+model FavoriteSite {
+  id        String   @id @default(cuid())
+  userId    String
+  siteId    String
+  createdAt DateTime @default(now())
+  
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  site Site @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  
+  @@unique([userId, siteId])
+}
+
+enum LaunchType {
+  FOOT      // Foot launch
+  WINCH     // Winch launch
+  TOW       // Aerotow
+  CLIFF     // Cliff launch
+  DUNE      // Dune soaring
+}
+
+enum SiteStatus {
+  ACTIVE    // Open and flyable
+  SEASONAL  // Open seasonally
+  RESTRICTED // Requires permission
+  CLOSED    // Temporarily closed
+  ARCHIVED  // No longer used
+}
+
+enum SiteSensitivity {
+  PUBLIC    // Open to all, publicly listed
+  REGISTERED // Visible to registered users only
+  SENSITIVE // Hidden, requires approval to view
+  PRIVATE   // Club members only
+}
+
+enum DataSource {
+  DHV       // German Hang Gliding Association
+  FFVL      // French Federation
+  NSWHPA    // NSW Hang Gliding & Paragliding Association
+  CLUB      // Local club
+  USER      // User contributed
+  ADMIN     // Admin verified
+  IMPORT    // Bulk import
+}
+
+enum DataLicense {
+  PUBLIC    // Free to use
+  CC_BY     // Attribution required
+  CC_BY_SA  // Attribution + share-alike
+  RESTRICTED // Link-out required
+  PROPRIETARY // Cannot redistribute
+}
+
+// ===========================================
+// WEATHER
+// ===========================================
+
+model WeatherStation {
+  id        String @id @default(cuid())
+  
+  // Station info
+  name      String
+  provider  String // holfuy, bom, openmeteo, etc.
+  externalId String // Provider's ID
+  
+  // Location
+  latitude  Float
+  longitude Float
+  elevation Int?
+  
+  // Reliability score (0-100)
+  reliability Int @default(50)
+  
+  // Status
+  isActive  Boolean @default(true)
+  lastSeen  DateTime?
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  // Relations
+  observations WeatherObservation[]
+  sites        SiteWeatherStation[]
+  
+  @@unique([provider, externalId])
+  @@index([isActive])
+}
+
+model SiteWeatherStation {
+  id        String @id @default(cuid())
+  siteId    String
+  stationId String
+  
+  // Distance from site (meters)
+  distance  Int
+  
+  // Is this the primary station for this site?
+  isPrimary Boolean @default(false)
+  
+  site    Site           @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  station WeatherStation @relation(fields: [stationId], references: [id], onDelete: Cascade)
+  
+  @@unique([siteId, stationId])
+  @@index([siteId])
+}
+
+model WeatherObservation {
+  id        String @id @default(cuid())
+  stationId String
+  
+  // Observation time
+  observedAt DateTime
+  
+  // Wind data
+  windSpeed     Float?  // km/h
+  windDirection Int?    // degrees (0-360)
+  windGust      Float?  // km/h
+  
+  // Other data
+  temperature   Float?  // Celsius
+  humidity      Int?    // %
+  pressure      Float?  // hPa
+  
+  createdAt DateTime @default(now())
+  
+  station WeatherStation @relation(fields: [stationId], references: [id], onDelete: Cascade)
+  
+  @@index([stationId, observedAt])
+  @@index([observedAt])
+}
+
+// ===========================================
+// GOVERNANCE & AUDIT
+// ===========================================
+
+model SiteEdit {
+  id        String @id @default(cuid())
+  siteId    String
+  userId    String
+  
+  // What changed
+  field     String
+  oldValue  String? @db.Text
+  newValue  String? @db.Text
+  
+  // Edit status
+  status    EditStatus @default(PENDING)
+  
+  // Review
+  reviewedById String?
+  reviewedAt   DateTime?
+  reviewNote   String?
+  
+  createdAt DateTime @default(now())
+  
+  site Site @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id])
+  
+  @@index([siteId])
+  @@index([userId])
+  @@index([status])
+}
+
+model AuditLog {
+  id        String @id @default(cuid())
+  
+  // Who
+  userId    String?
+  userEmail String?
+  ipAddress String?
+  userAgent String?
+  
+  // What
+  action    String   // CREATE, UPDATE, DELETE, LOGIN, etc.
+  entity    String   // site, user, etc.
+  entityId  String?
+  
+  // Details
+  details   Json?
+  
+  createdAt DateTime @default(now())
+  
+  user User? @relation(fields: [userId], references: [id])
+  
+  @@index([userId])
+  @@index([action])
+  @@index([entity, entityId])
+  @@index([createdAt])
+}
+
+enum EditStatus {
+  PENDING   // Awaiting review
+  APPROVED  // Approved and applied
+  REJECTED  // Rejected
+  AUTO      // Auto-approved (trusted editor)
+}
+
+// ===========================================
+// FLYABILITY CACHE
+// ===========================================
+
+model FlyabilityCache {
+  id        String @id @default(cuid())
+  siteId    String
+  
+  // Time this calculation is for
+  validFor  DateTime
+  
+  // Calculated scores
+  score     Int      // 0-100
+  confidence Int     // 0-100
+  status    FlyabilityStatus
+  
+  // Breakdown
+  windScore      Int?
+  gustScore      Int?
+  precipScore    Int?
+  cloudBaseScore Int?
+  
+  // Skill-specific scores
+  pg2Score  Int?
+  pg3Score  Int?
+  pg4Score  Int?
+  
+  // Raw data snapshot
+  rawData   Json?
+  
+  createdAt DateTime @default(now())
+  expiresAt DateTime
+  
+  @@unique([siteId, validFor])
+  @@index([siteId])
+  @@index([validFor])
+  @@index([expiresAt])
+}
+
+enum FlyabilityStatus {
+  EXCELLENT  // Go fly!
+  GOOD       // Good conditions
+  MARGINAL   // Be careful
+  POOR       // Not recommended
+  UNFLYABLE  // Don't fly
+  UNKNOWN    // Insufficient data
+}

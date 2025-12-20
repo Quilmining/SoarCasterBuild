@@ -1,0 +1,328 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ===========================================
+   SOARCASTER DESIGN SYSTEM
+   Premium Aviation UI - High Contrast, Outdoor-Ready
+   WCAG 4.5:1+ contrast ratios
+=========================================== */
+
+@layer base {
+  :root {
+    /* Light theme - Primary for outdoor use */
+    --background: 210 20% 99%;
+    --foreground: 215 25% 12%;
+    
+    --card: 0 0% 100%;
+    --card-foreground: 215 25% 12%;
+    
+    --popover: 0 0% 100%;
+    --popover-foreground: 215 25% 12%;
+    
+    /* Brand blue - deeper for authority */
+    --primary: 199 89% 48%;
+    --primary-foreground: 0 0% 100%;
+    
+    --secondary: 210 20% 96%;
+    --secondary-foreground: 215 25% 20%;
+    
+    --muted: 210 20% 96%;
+    --muted-foreground: 215 16% 47%;
+    
+    --accent: 210 20% 94%;
+    --accent-foreground: 215 25% 15%;
+    
+    --destructive: 0 84% 60%;
+    --destructive-foreground: 0 0% 100%;
+    
+    --border: 214 20% 91%;
+    --input: 214 20% 91%;
+    --ring: 199 89% 48%;
+    
+    --radius: 0.625rem;
+  }
+
+  .dark {
+    --background: 215 28% 7%;
+    --foreground: 210 20% 98%;
+    
+    --card: 215 28% 10%;
+    --card-foreground: 210 20% 98%;
+    
+    --popover: 215 28% 10%;
+    --popover-foreground: 210 20% 98%;
+    
+    --primary: 199 89% 48%;
+    --primary-foreground: 0 0% 100%;
+    
+    --secondary: 215 25% 15%;
+    --secondary-foreground: 210 20% 98%;
+    
+    --muted: 215 25% 15%;
+    --muted-foreground: 215 16% 60%;
+    
+    --accent: 215 25% 18%;
+    --accent-foreground: 210 20% 98%;
+    
+    --destructive: 0 62% 50%;
+    --destructive-foreground: 210 20% 98%;
+    
+    --border: 215 25% 18%;
+    --input: 215 25% 18%;
+    --ring: 199 89% 48%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  
+  html {
+    scroll-behavior: smooth;
+  }
+  
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-feature-settings: "rlig" 1, "calt" 1;
+  }
+  
+  /* Ensure minimum tap target size (44px) for mobile */
+  button, 
+  a, 
+  [role="button"],
+  input[type="checkbox"],
+  input[type="radio"] {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  
+  /* Focus states for accessibility */
+  :focus-visible {
+    @apply outline-none ring-2 ring-brand-500 ring-offset-2 ring-offset-background;
+  }
+  
+  /* Selection color */
+  ::selection {
+    @apply bg-brand-200 text-brand-900;
+  }
+}
+
+@layer components {
+  /*
+   * STATUS BADGES - Premium Style
+   * Soft background + dark text for high contrast
+   */
+  .badge {
+    @apply inline-flex items-center justify-center rounded-full px-2.5 py-0.5 text-xs font-semibold transition-colors;
+  }
+  
+  .badge-excellent {
+    @apply bg-emerald-100 text-emerald-700 border border-emerald-200;
+  }
+  
+  .badge-good {
+    @apply bg-lime-100 text-lime-700 border border-lime-200;
+  }
+  
+  .badge-marginal {
+    @apply bg-amber-100 text-amber-700 border border-amber-200;
+  }
+  
+  .badge-poor {
+    @apply bg-orange-100 text-orange-700 border border-orange-200;
+  }
+  
+  .badge-unflyable {
+    @apply bg-red-100 text-red-700 border border-red-200;
+  }
+  
+  /* Small pill variant */
+  .badge-pill {
+    @apply rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider;
+  }
+  
+  /*
+   * SCORE DISPLAYS
+   */
+  .score-excellent {
+    @apply bg-emerald-100 text-emerald-700 border-emerald-200;
+  }
+  
+  .score-good {
+    @apply bg-lime-100 text-lime-700 border-lime-200;
+  }
+  
+  .score-marginal {
+    @apply bg-amber-100 text-amber-700 border-amber-200;
+  }
+  
+  .score-poor {
+    @apply bg-orange-100 text-orange-700 border-orange-200;
+  }
+  
+  .score-unflyable {
+    @apply bg-red-100 text-red-700 border-red-200;
+  }
+  
+  /*
+   * CONFIDENCE INDICATORS
+   */
+  .confidence-high {
+    @apply text-emerald-600;
+  }
+  
+  .confidence-medium {
+    @apply text-amber-600;
+  }
+  
+  .confidence-low {
+    @apply text-red-600;
+  }
+  
+  /*
+   * CARD VARIANTS
+   */
+  .card-elevated {
+    @apply bg-white rounded-xl border border-gray-200 shadow-card transition-shadow duration-200;
+  }
+  
+  .card-elevated:hover {
+    @apply shadow-card-hover;
+  }
+  
+  .card-highlight {
+    @apply card-elevated border-emerald-200 ring-1 ring-emerald-100;
+  }
+  
+  /*
+   * BUTTONS - Premium style
+   */
+  .btn {
+    @apply inline-flex items-center justify-center rounded-lg font-medium transition-all duration-200;
+    @apply focus:outline-none focus:ring-2 focus:ring-offset-2;
+  }
+  
+  .btn-primary {
+    @apply btn bg-brand-500 text-white shadow-sm;
+    @apply hover:bg-brand-600 hover:shadow-md;
+    @apply focus:ring-brand-500;
+    @apply active:scale-[0.98];
+  }
+  
+  .btn-secondary {
+    @apply btn bg-white text-gray-700 border border-gray-200 shadow-sm;
+    @apply hover:bg-gray-50 hover:border-gray-300;
+    @apply focus:ring-gray-300;
+  }
+  
+  .btn-ghost {
+    @apply btn text-gray-600;
+    @apply hover:bg-gray-100 hover:text-gray-900;
+    @apply focus:ring-gray-300;
+  }
+  
+  /*
+   * LOADING STATES
+   */
+  .skeleton {
+    @apply animate-pulse bg-gray-200 rounded;
+  }
+  
+  .shimmer {
+    @apply relative overflow-hidden;
+    background: linear-gradient(
+      90deg,
+      transparent 0%,
+      rgba(255, 255, 255, 0.5) 50%,
+      transparent 100%
+    );
+    background-size: 200% 100%;
+    @apply animate-shimmer;
+  }
+  
+  /*
+   * TOPOGRAPHIC BACKGROUND PATTERN
+   */
+  .bg-topo {
+    background-image: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M30 5c13.807 0 25 11.193 25 25S43.807 55 30 55 5 43.807 5 30 16.193 5 30 5zm0 5c-11.046 0-20 8.954-20 20s8.954 20 20 20 20-8.954 20-20-8.954-20-20-20zm0 5c8.284 0 15 6.716 15 15s-6.716 15-15 15-15-6.716-15-15 6.716-15 15-15zm0 5c-5.523 0-10 4.477-10 10s4.477 10 10 10 10-4.477 10-10-4.477-10-10-10zm0 5c2.761 0 5 2.239 5 5s-2.239 5-5 5-5-2.239-5-5 2.239-5 5-5z' fill='%230c4a6e' fill-opacity='0.02' fill-rule='evenodd'/%3E%3C/svg%3E");
+  }
+  
+  /*
+   * RIDGE SILHOUETTE - Hero background
+   */
+  .bg-ridge {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 320'%3E%3Cpath fill='%230c4a6e' fill-opacity='0.03' d='M0,192L48,176C96,160,192,128,288,133.3C384,139,480,181,576,186.7C672,192,768,160,864,154.7C960,149,1056,171,1152,165.3C1248,160,1344,128,1392,112L1440,96L1440,320L1392,320C1344,320,1248,320,1152,320C1056,320,960,320,864,320C768,320,672,320,576,320C480,320,384,320,288,320C192,320,96,320,48,320L0,320Z'%3E%3C/path%3E%3C/svg%3E");
+    background-position: bottom;
+    background-repeat: no-repeat;
+    background-size: 100% auto;
+  }
+}
+
+@layer utilities {
+  /* Hide scrollbar but keep functionality */
+  .scrollbar-hide {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+  
+  .scrollbar-hide::-webkit-scrollbar {
+    display: none;
+  }
+  
+  /* Text balance for headings */
+  .text-balance {
+    text-wrap: balance;
+  }
+  
+  /* Gradient text */
+  .text-gradient {
+    @apply bg-clip-text text-transparent;
+  }
+  
+  /* Reduce motion for accessibility */
+  @media (prefers-reduced-motion: reduce) {
+    .motion-safe\:animate-fade-up {
+      animation: none;
+    }
+    
+    .motion-safe\:animate-fade-in {
+      animation: none;
+    }
+  }
+}
+
+/* ===========================================
+   MAPBOX OVERRIDES
+=========================================== */
+
+.mapboxgl-map {
+  font-family: inherit;
+}
+
+.mapboxgl-ctrl-logo {
+  display: none !important;
+}
+
+.mapboxgl-ctrl-attrib {
+  font-size: 10px;
+  opacity: 0.7;
+}
+
+.mapboxgl-popup-content {
+  @apply rounded-lg shadow-lg border border-gray-200 p-0;
+}
+
+.mapboxgl-popup-close-button {
+  @apply text-gray-400 hover:text-gray-600 text-lg p-2;
+}
+
+/* Custom marker styles */
+.site-marker {
+  @apply cursor-pointer transition-transform duration-200;
+}
+
+.site-marker:hover {
+  transform: scale(1.1);
+}
